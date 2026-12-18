@@ -51,6 +51,9 @@ def decide(event):
         return f"The {agent} agent cannot edit files." if agent in ALLOW else None
 
     command = (data.get("command") or "").strip()
+    root = (event.get("cwd") or "").rstrip("/")
+    if root:
+        command = command.replace(root + "/", "")
     if agent in ALLOW:
         if re.search(r"[;&|<>`$\n\r\\(){}]", command):
             return "Run one plain command at a time, without pipes, redirects or variables."
