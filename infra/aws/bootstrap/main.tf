@@ -261,7 +261,7 @@ resource "aws_iam_role_policy" "deploy" {
       {
         Sid      = "ChangeApi"
         Effect   = "Allow"
-        Action   = ["apigateway:DELETE", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT"]
+        Action   = ["apigateway:DELETE", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT", "apigateway:TagResource", "apigateway:UntagResource"]
         Resource = local.api_arns
       },
       {
