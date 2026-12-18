@@ -1,0 +1,18 @@
+{
+  "max_deletes_without_destroy": 0,
+  "aws": {
+    "allowed_types": [
+      "aws_apigatewayv2_api",
+      "aws_apigatewayv2_integration",
+      "aws_apigatewayv2_route",
+      "aws_apigatewayv2_stage",
+      "aws_cloudwatch_log_group",
+      "aws_cloudwatch_metric_alarm",
+      "aws_lambda_function",
+      "aws_lambda_permission"
+    ]
+  },
+  "azure": {
+    "allowed_types": ["azurerm_container_app"]
+  }
+}

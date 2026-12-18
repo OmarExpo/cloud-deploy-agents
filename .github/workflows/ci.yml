@@ -1,0 +1,30 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.14.0"
+          terraform_wrapper: false
+      - name: Lint scripts
+        run: shellcheck toolbox/scripts/*.sh setup/*.sh .github/scripts/*.sh
+      - name: Tests, toolbox links, Terraform
+        run: bash toolbox/scripts/check.sh
+      - name: Build and test the container
+        run: |
+          docker build -t app:ci app
+          docker run -d -p 8080:8080 app:ci
+          SMOKE_WAIT=1 bash toolbox/scripts/smoke.sh http://localhost:8080

@@ -1,0 +1,78 @@
+# Shows the Terraform plan on a pull request. Uses the read-only plan identity.
+name: plan
+on:
+  pull_request:
+    paths: ["app/**", "infra/*/app/**", ".github/workflows/plan.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # sets pipefail, so a blocked plan stops the job
+
+jobs:
+  aws:
+    if: vars.AWS_PLAN_ROLE != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_project: ${{ vars.PROJECT }}
+      TF_VAR_registry: ${{ vars.AWS_REGISTRY }}
+      TF_VAR_image_version: ${{ github.event.pull_request.head.sha }}
+      STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.14.0"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Plan
+        run: |
+          terraform -chdir=infra/aws/app init -backend-config="bucket=$STATE_BUCKET" -backend-config="region=$TF_VAR_region"
+          terraform -chdir=infra/aws/app plan -lock=false -out=tfplan
+          terraform -chdir=infra/aws/app show -json tfplan | python3 toolbox/scripts/plan_summary.py aws deploy | tee -a "$GITHUB_STEP_SUMMARY"
+
+  azure:
+    if: vars.AZURE_PLAN_CLIENT_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_project: ${{ vars.PROJECT }}
+      TF_VAR_registry: ${{ vars.AZURE_REGISTRY }}
+      TF_VAR_image_version: ${{ github.event.pull_request.head.sha }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      STATE_ACCOUNT: ${{ vars.AZURE_STATE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.14.0"
+          terraform_wrapper: false
+      - name: Plan
+        run: |
+          terraform -chdir=infra/azure/app init -backend-config="storage_account_name=$STATE_ACCOUNT"
+          terraform -chdir=infra/azure/app plan -lock=false -out=tfplan
+          terraform -chdir=infra/azure/app show -json tfplan | python3 toolbox/scripts/plan_summary.py azure deploy | tee -a "$GITHUB_STEP_SUMMARY"
