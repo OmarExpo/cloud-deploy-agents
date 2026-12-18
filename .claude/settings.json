@@ -1,4 +1,17 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(bash toolbox/scripts/request.sh *)",
+      "Bash(bash toolbox/scripts/smoke.sh *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr checks *)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
