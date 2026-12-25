@@ -11,7 +11,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"status": "ok"})
         elif path == "/":
             self.reply(200, {
-                "app": "cloud-deploy-agents",
+                "app": "cloud-deploy-agents v2",
                 "cloud": os.environ.get("CLOUD", "local"),
                 "version": os.environ.get("VERSION", "dev"),
             })
